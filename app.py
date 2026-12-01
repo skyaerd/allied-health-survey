@@ -1180,8 +1180,11 @@ def response_form(prefix: str, defaults: dict | None, submit_label: str):
 # ---------------- Encode tab ----------------
 with tab_encode:
     st.header("Encode a paper questionnaire")
-    enc = st.text_input("Your name (encoder)", value=st.session_state.get("encoder", ""), key="encoder_input", max_chars=40,
-                        placeholder="e.g., Jamil", help="Saved with each response so the group can check who encoded what.")
+    encoders = sorted(["Jamil", "Lorraine", "Rajid", "Timothy", "Billy", "Dizen", "Chealian", "Russel", "Emmanuel", "Hayne"])
+    prev = st.session_state.get("encoder")
+    enc = st.selectbox("Your name (encoder)", encoders, index=encoders.index(prev) if prev in encoders else None,
+                       key="encoder_input", placeholder="Select your name",
+                       help="Saved with each response so the group can check who encoded what.") or ""
     st.session_state["encoder"] = enc
     used_nos = set(data["q_no"].dropna().astype(int))
     next_no = next(i for i in range(1, 10_000) if i not in used_nos)
