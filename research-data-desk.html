@@ -1,0 +1,1040 @@
+<title>Research Data Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one working column — dataset strip, tab bar, then a single workspace (grid, setup or result tables). Lab-notebook ink blue on cool paper. */
+:root {
+  --bg: #f3f6f8; --surface: #ffffff; --surface-2: #f8fafb; --ink: #15202a; --muted: #5a6a77;
+  --line: #d8e0e6; --accent: #1d5f86; --accent-ink: #ffffff; --accent-soft: #e2eef6;
+  --good: #1d7549; --good-soft: #e3f3ea; --warn: #9a5600; --warn-soft: #fbf0df; --bad: #b3261e; --bad-soft: #fbe7e5;
+  --font-ui: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --r: 8px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0e1418; --surface: #151d23; --surface-2: #121a1f; --ink: #e3eaef; --muted: #93a3af;
+  --line: #29353e; --accent: #6db3dc; --accent-ink: #08141c; --accent-soft: #1a2d3a;
+  --good: #5cc08c; --good-soft: #15291f; --warn: #e2a64e; --warn-soft: #2c2214; --bad: #ef7e75; --bad-soft: #321a19; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0e1418; --surface: #151d23; --surface-2: #121a1f; --ink: #e3eaef; --muted: #93a3af;
+  --line: #29353e; --accent: #6db3dc; --accent-ink: #08141c; --accent-soft: #1a2d3a;
+  --good: #5cc08c; --good-soft: #15291f; --warn: #e2a64e; --warn-soft: #2c2214; --bad: #ef7e75; --bad-soft: #321a19; color-scheme: dark }
+
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 14px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 48px }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 16px }
+h1, h2, h3 { margin: 0; text-wrap: balance; letter-spacing: -0.01em }
+h1 { font-size: 22px; font-weight: 700 }
+h2 { font-size: 17px; font-weight: 600 }
+h3 { font-size: 14px; font-weight: 600 }
+p { margin: 0 }
+.muted { color: var(--muted) }
+.small { font-size: 12.5px }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums }
+.label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600 }
+
+header.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted) }
+.status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted) }
+.status[data-s="saved"] .dot { background: var(--good) }
+.status[data-s="saving"] .dot { background: var(--warn) }
+.status[data-s="error"] .dot { background: var(--bad) }
+.status[data-s="error"] { color: var(--bad) }
+
+button, select, input, textarea { font: inherit; color: inherit }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--surface); border-radius: 6px; padding: 6px 12px; font-weight: 500 }
+button:hover { border-color: var(--accent) }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
+button.danger { color: var(--bad) }
+button.danger.armed { background: var(--bad); color: #fff; border-color: var(--bad) }
+button.ghost { border-color: transparent; background: transparent; padding: 4px 8px }
+button.link { border: none; background: none; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 2px }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px }
+select, input[type="text"], input[type="number"], textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-width: 0 }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.spacer { flex: 1 }
+
+.datasets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.chip { border-radius: 999px; padding: 5px 12px; background: var(--surface); border: 1px solid var(--line); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600 }
+
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); overflow-x: auto }
+.tab { border: none; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 14px; color: var(--muted); white-space: nowrap }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600 }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 14px; min-width: 0 }
+.stack { display: grid; gap: 16px; min-width: 0 }
+.banner { border-radius: var(--r); padding: 10px 14px; background: var(--warn-soft); color: var(--warn); font-size: 13px }
+.banner.err { background: var(--bad-soft); color: var(--bad) }
+.banner.ok { background: var(--good-soft); color: var(--good) }
+
+.scroll { overflow-x: auto; min-width: 0; max-width: 100% }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums }
+/* data grid */
+.gridwrap { overflow: auto; max-height: 62vh; border: 1px solid var(--line); border-radius: 6px }
+table.grid { min-width: 100% }
+table.grid th, table.grid td { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 0 }
+table.grid thead th { position: sticky; top: 0; background: var(--surface-2); z-index: 2 }
+table.grid .rn { position: sticky; left: 0; background: var(--surface-2); z-index: 1; min-width: 52px; font-family: var(--font-num); font-size: 12px; color: var(--muted); text-align: right; padding: 0 6px; white-space: nowrap }
+table.grid thead .rn { z-index: 3 }
+table.grid input { border: none; border-radius: 0; background: transparent; width: 100%; min-width: 96px; padding: 6px 8px; font-family: var(--font-num); font-size: 13px }
+table.grid thead input { font-family: var(--font-ui); font-weight: 600; font-size: 13px }
+table.grid input:focus { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--accent-soft) }
+.colhead { display: flex; align-items: center }
+.x { border: none; background: none; color: var(--muted); padding: 2px 6px; font-size: 14px; line-height: 1 }
+.x:hover { color: var(--bad) }
+tr:hover .rn .x { visibility: visible }
+.rn .x { visibility: hidden }
+
+/* result tables */
+table.res { width: 100%; font-size: 13px }
+table.res th, table.res td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap }
+table.res th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; background: var(--surface-2) }
+table.res th:first-child, table.res td:first-child { text-align: left; white-space: normal }
+table.res td.stmt { min-width: 260px; max-width: 560px }
+table.res td { font-family: var(--font-num) }
+table.res td.t { font-family: var(--font-ui); text-align: left }
+table.res tfoot td { font-weight: 600; border-top: 2px solid var(--line); border-bottom: none }
+.code { font-family: var(--font-num); font-size: 12px; color: var(--muted); margin-right: 6px }
+.bar { display: inline-block; height: 8px; border-radius: 2px; background: var(--accent); vertical-align: middle; margin-right: 8px; opacity: .8 }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-family: var(--font-ui); font-weight: 600; background: var(--accent-soft); color: var(--accent); white-space: nowrap }
+.pill.good { background: var(--good-soft); color: var(--good) }
+.pill.no { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line) }
+
+.controls { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) }
+.field { display: grid; gap: 4px; min-width: 0 }
+.checks { display: flex; flex-wrap: wrap; gap: 4px 6px; max-height: 150px; overflow: auto; padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2) }
+.checks label { display: inline-flex; gap: 4px; align-items: center; padding: 2px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 12.5px; cursor: pointer }
+.checks label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft) }
+.checks input { margin: 0 }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 6px; overflow: hidden }
+.stat { background: var(--surface); padding: 10px 12px; display: grid; gap: 2px; min-width: 0 }
+.stat .v { font-family: var(--font-num); font-size: 20px; font-weight: 500; overflow-wrap: anywhere }
+.stat.key .v { color: var(--accent) }
+.split { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) }
+@media (max-width: 820px) { .split { grid-template-columns: minmax(0, 1fr) } }
+.verdict { padding: 12px 14px; border-radius: 6px; background: var(--accent-soft); font-size: 14px }
+details summary { cursor: pointer; color: var(--accent); font-weight: 500 }
+.formula { font-family: var(--font-num); font-size: 12.5px; color: var(--muted) }
+svg text { fill: var(--muted); font-family: var(--font-num); font-size: 11px }
+.sectionhead { display: grid; gap: 2px }
+
+.empty { text-align: center; padding: 40px 16px; display: grid; gap: 12px; justify-items: center }
+.empty p { max-width: 52ch }
+dialog { border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); color: var(--ink); width: min(640px, calc(100vw - 32px)); padding: 16px }
+dialog::backdrop { background: rgb(0 0 0 / .35) }
+dialog textarea { width: 100%; min-height: 200px; font-family: var(--font-num); font-size: 12.5px }
+.scalegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px }
+.scalegrid .field span { font-family: var(--font-num); font-size: 12px; color: var(--muted) }
+.partbox { border: 1px solid var(--line); border-radius: 6px; padding: 12px; display: grid; gap: 10px; background: var(--surface-2) }
+.stmtrow { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: center }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div style="display:grid;gap:2px">
+      <h1>Research Data Desk</h1>
+      <p class="muted small">Store your survey data, then get frequency &amp; percentage, weighted mean and Pearson r.</p>
+    </div>
+    <span class="status" id="status" data-s="idle"><span class="dot"></span><span id="statusText">Connecting…</span></span>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <div class="datasets" id="datasets" aria-label="Datasets"></div>
+
+  <div id="main" hidden>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="data" id="tab-data">Data</button>
+      <button class="tab" role="tab" data-tab="frequency" id="tab-frequency">Frequency &amp; %</button>
+      <button class="tab" role="tab" data-tab="weighted-mean" id="tab-weighted-mean">Weighted mean</button>
+      <button class="tab" role="tab" data-tab="pearson" id="tab-pearson">Pearson r</button>
+      <button class="tab" role="tab" data-tab="setup" id="tab-setup">Study setup</button>
+    </div>
+    <div style="height:14px"></div>
+    <section id="view"></section>
+  </div>
+
+  <div id="emptyAll" class="panel empty" hidden>
+    <h2>No datasets yet</h2>
+    <p class="muted">A dataset is one table of responses: one row per respondent, one column per variable (gender, age, Likert items). Create one and type or paste your data from Excel, Google Sheets or a Google Forms export.</p>
+    <div class="row" style="justify-content:center">
+      <button class="primary" id="emptyNew">New dataset</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="importDlg">
+  <form method="dialog" id="importForm" style="display:grid;gap:12px">
+    <h2>Paste data</h2>
+    <p class="muted small">Copy cells from Excel, Google Sheets or the Google Forms response sheet (or CSV text) and paste below. Include the header row so answers land in the right columns. Answers written as words (“Strongly Agree”, “SA”) count as 5, 4, 3, 2, 1 automatically.</p>
+    <textarea id="importText" placeholder="Gender&#9;Age&#9;Q1&#9;Q2&#10;Female&#9;17 years old&#9;Strongly Agree&#9;Agree"></textarea>
+    <label class="row small"><input type="checkbox" id="importHeader" checked> First row holds column names</label>
+    <div class="row">
+      <span class="spacer"></span>
+      <button type="button" id="importCancel">Cancel</button>
+      <button type="button" id="importAppend">Append rows</button>
+      <button type="button" class="primary" id="importReplace">Replace all data</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(() => {
+"use strict";
+// ---------- helpers ----------
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "style") el.style.cssText = v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return el;
+}
+const fmt = (x, d = 2) => (x == null || !isFinite(x)) ? "—" : x.toFixed(d);
+const fmtP = p => !isFinite(p) ? "—" : p < 0.001 ? "< .001" : p.toFixed(3);
+const toNum = v => { if (v == null) return NaN; const s = String(v).trim(); if (s === "") return NaN; const n = Number(s); return isFinite(n) ? n : NaN; };
+const isBlank = v => v == null || String(v).trim() === "";
+const normTxt = s => String(s ?? "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+// ---------- statistics ----------
+const LG = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+function lgamma(x) {
+  if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lgamma(1 - x);
+  x -= 1; let a = LG[0]; const t = x + 7.5;
+  for (let i = 1; i < 9; i++) a += LG[i] / (x + i);
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+function betacf(a, b, x) {
+  const FP = 1e-300; const qab = a + b, qap = a + 1, qam = a - 1;
+  let c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FP) d = FP; d = 1 / d; let hh = d;
+  for (let m = 1; m <= 300; m++) {
+    const m2 = 2 * m;
+    let aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FP) d = FP; c = 1 + aa / c; if (Math.abs(c) < FP) c = FP; d = 1 / d; hh *= d * c;
+    aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+    d = 1 + aa * d; if (Math.abs(d) < FP) d = FP; c = 1 + aa / c; if (Math.abs(c) < FP) c = FP; d = 1 / d;
+    const del = d * c; hh *= del; if (Math.abs(del - 1) < 3e-15) break;
+  }
+  return hh;
+}
+function ibeta(x, a, b) {
+  if (x <= 0) return 0; if (x >= 1) return 1;
+  const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+}
+const tTwoTailedP = (t, df) => ibeta(df / (df + t * t), df / 2, 0.5);
+
+function frequency(values) {
+  const valid = values.filter(v => !isBlank(v)).map(v => String(v).trim());
+  const map = new Map();
+  for (const v of valid) map.set(v, (map.get(v) || 0) + 1);
+  return { n: valid.length, missing: values.length - valid.length, rows: [...map.entries()].map(([value, f]) => ({ value, f, pct: f / valid.length * 100 })) };
+}
+function pearson(xs, ys) {
+  const pairs = [];
+  for (let i = 0; i < xs.length; i++) if (isFinite(xs[i]) && isFinite(ys[i])) pairs.push([xs[i], ys[i]]);
+  const n = pairs.length;
+  let sx = 0, sy = 0, sxy = 0, sx2 = 0, sy2 = 0;
+  for (const [x, y] of pairs) { sx += x; sy += y; sxy += x * y; sx2 += x * x; sy2 += y * y; }
+  const num = n * sxy - sx * sy;
+  const den = Math.sqrt((n * sx2 - sx * sx) * (n * sy2 - sy * sy));
+  const r = den > 0 ? num / den : NaN;
+  const df = n - 2;
+  let t = NaN, p = NaN;
+  if (isFinite(r) && df > 0) {
+    if (Math.abs(r) >= 1) { t = Infinity * Math.sign(r); p = 0; }
+    else { t = r * Math.sqrt(df / (1 - r * r)); p = tTwoTailedP(t, df); }
+  }
+  const mx = sx / n, my = sy / n;
+  const sdx = n > 1 ? Math.sqrt((sx2 - n * mx * mx) / (n - 1)) : NaN;
+  const sdy = n > 1 ? Math.sqrt((sy2 - n * my * my) / (n - 1)) : NaN;
+  const slope = isFinite(r) ? r * sdy / sdx : NaN;
+  return { n, sx, sy, sxy, sx2, sy2, r, r2: r * r, df, t, p, mx, my, sdx, sdy, slope, icept: my - slope * mx, pairs };
+}
+function rStrength(r) {
+  const a = Math.abs(r);
+  if (!isFinite(a)) return "—";
+  if (a < 0.005) return "No correlation";
+  const s = a < 0.20 ? "Very weak" : a < 0.40 ? "Weak" : a < 0.60 ? "Moderate" : a < 0.80 ? "Strong" : "Very strong";
+  return s + (r > 0 ? " positive" : " negative");
+}
+const DEFAULT_LABELS = {
+  3: ["Disagree", "Neutral", "Agree"],
+  4: ["Strongly Disagree", "Disagree", "Agree", "Strongly Agree"],
+  5: ["Strongly Disagree", "Disagree", "Neutral", "Agree", "Strongly Agree"],
+  6: ["Strongly Disagree", "Disagree", "Slightly Disagree", "Slightly Agree", "Agree", "Strongly Agree"],
+  7: ["Strongly Disagree", "Disagree", "Slightly Disagree", "Neutral", "Slightly Agree", "Agree", "Strongly Agree"],
+};
+// Mean ranges with upper-inclusive bounds, e.g. 5-point: 1.00–1.80, 1.81–2.60, 2.61–3.40, 3.41–4.20, 4.21–5.00
+function scaleRanges(k) {
+  const w = (k - 1) / k; const out = [];
+  for (let i = 0; i < k; i++) out.push([i === 0 ? 1 : +(1 + i * w + 0.01).toFixed(2), +(1 + (i + 1) * w).toFixed(2)]);
+  return out;
+}
+// Interprets the mean as reported (rounded to 2 decimals), so 1.80 → lowest band and 1.81 → next.
+function bandIndex(mean, k) {
+  const m = Math.round(mean * 100) / 100; const w = (k - 1) / k;
+  const i = Math.ceil(Math.round((m - 1) / w * 1e6) / 1e6) - 1;
+  return Math.max(0, Math.min(k - 1, i));
+}
+function interpret(mean, k, labels) { if (!isFinite(mean)) return "—"; const i = bandIndex(mean, k); return labels[i] || String(i + 1); }
+
+// ---------- state ----------
+const state = {
+  db: null, ready: false, local: false,
+  sets: new Map(), order: [],
+  current: store.get("rdd.current"),
+  tab: "data",
+  dirty: new Set(), saving: new Set(), again: new Set(), timers: new Map(),
+  sel: {}, armDelete: false,
+};
+const TABS = ["data", "frequency", "weighted-mean", "pearson", "setup"];
+const cur = () => state.sets.get(state.current);
+const selFor = id => (state.sel[id] ||= { freqCol: "", freqSort: "value", wmMode: null, wmCols: [], wmVal: null, wmWt: null, px: [], py: [], alpha: null });
+const colIndex = (ds, name) => ds.columns.indexOf(name);
+const columnValues = (ds, name) => { const i = colIndex(ds, name); return i < 0 ? [] : ds.rows.map(r => r[i] ?? ""); };
+const scaleOf = ds => (ds.scale && ds.scale.points && Array.isArray(ds.scale.labels)) ? ds.scale : { points: 5, labels: DEFAULT_LABELS[5].slice() };
+
+// Likert answers written as words count as their scale point ("Strongly Agree" / "SA" → 5).
+let lmKey = "", lmMap = null;
+function likertMap(ds) {
+  const labels = scaleOf(ds).labels; const key = labels.join("|");
+  if (key !== lmKey) {
+    lmMap = new Map();
+    labels.forEach((l, i) => { const n = normTxt(l); if (!n) return; lmMap.set(n, i + 1); const ini = n.split(" ").map(w => w[0]).join(""); if (!lmMap.has(ini)) lmMap.set(ini, i + 1); });
+    lmKey = key;
+  }
+  return lmMap;
+}
+function nv(ds, v) {
+  const n = toNum(v); if (isFinite(n)) return n;
+  if (isBlank(v)) return NaN;
+  const m = likertMap(ds); const s = normTxt(v);
+  if (m.has(s)) return m.get(s);
+  const lead = /^(\d+)\s+(.*)$/.exec(s); // "5 - Strongly Agree"
+  if (lead && m.has(lead[2])) return +lead[1];
+  return NaN;
+}
+function isNumericCol(ds, name) {
+  const vals = columnValues(ds, name).filter(v => !isBlank(v));
+  return vals.length > 0 && vals.every(v => isFinite(nv(ds, v)));
+}
+
+// ---------- study setup ----------
+function normSetup(s) {
+  if (!s || typeof s !== "object") return null;
+  const arr = a => Array.isArray(a) ? a.map(String) : [];
+  return {
+    profile: arr(s.profile),
+    parts: Array.isArray(s.parts) ? s.parts.filter(p => p && typeof p === "object").map((p, i) => ({ id: String(p.id || "p" + i), name: String(p.name || "Part"), kind: p.kind === "decision" ? "decision" : "factor", items: arr(p.items) })) : [],
+    statements: s.statements && typeof s.statements === "object" ? Object.fromEntries(Object.entries(s.statements).map(([k, v]) => [k, String(v)])) : {},
+    equivalents: { factor: arr(s.equivalents && s.equivalents.factor), decision: arr(s.equivalents && s.equivalents.decision) },
+    kindNames: { factor: String((s.kindNames && s.kindNames.factor) || "Independent variable"), decision: String((s.kindNames && s.kindNames.decision) || "Dependent variable") },
+    pairs: Array.isArray(s.pairs) ? s.pairs.filter(p => Array.isArray(p) && p.length === 2).map(p => [String(p[0]), String(p[1])]) : [],
+    alpha: [0.01, 0.05, 0.1].includes(+s.alpha) ? +s.alpha : 0.05,
+  };
+}
+const setupOf = ds => ds.setup || null;
+function ensureSetup(ds) { return (ds.setup ||= normSetup({})); }
+function equivalentsFor(ds, kind) {
+  const sc = scaleOf(ds); const su = setupOf(ds);
+  const eq = su && su.equivalents[kind];
+  return eq && eq.length === sc.points && eq.some(x => x.trim()) ? eq : sc.labels;
+}
+const partItems = (ds, part) => part.items.filter(c => colIndex(ds, c) >= 0);
+const findPart = (ds, id) => (setupOf(ds)?.parts || []).find(p => p.id === id);
+
+// ---------- persistence ----------
+function setStatus(s, text) { $("#status").dataset.s = s; $("#statusText").textContent = text; }
+function showBanner(text, kind) { const b = $("#banner"); b.textContent = text; b.className = "banner" + (kind ? " " + kind : ""); b.hidden = !text; }
+function clean(ds) {
+  return { name: ds.name || "Untitled dataset", columns: ds.columns.slice(), rows: ds.rows.map(r => ds.columns.map((_, i) => r[i] == null ? "" : String(r[i]))), scale: ds.scale || null, setup: ds.setup || null, updatedAt: new Date().toISOString() };
+}
+function schedule(id) {
+  if (state.local) return;
+  state.dirty.add(id); setStatus("saving", "Saving…");
+  clearTimeout(state.timers.get(id));
+  state.timers.set(id, setTimeout(() => flush(id), 700));
+}
+async function flush(id) {
+  if (state.saving.has(id)) { state.again.add(id); return; }
+  const ds = state.sets.get(id); if (!ds) { state.dirty.delete(id); return; }
+  const body = clean(ds);
+  const size = JSON.stringify(body).length;
+  if (size > 250000) { setStatus("error", "Too large to save"); showBanner(`“${body.name}” is ${(size / 1024).toFixed(0)} KB; one dataset can hold about 245 KB. Split it into two datasets (for example by grade level) to keep saving.`, "err"); return; }
+  state.saving.add(id); state.dirty.delete(id);
+  try {
+    await state.db.collection("datasets").doc(id).set(body);
+    if (!state.dirty.size && !state.again.size) setStatus("saved", "All changes saved");
+  } catch (e) {
+    state.dirty.add(id);
+    setStatus("error", "Not saved");
+    showBanner(saveErr(e), "err");
+  } finally {
+    state.saving.delete(id);
+    if (state.again.delete(id)) flush(id);
+  }
+}
+function saveErr(e) {
+  const c = e && e.code;
+  if (c === "not_granted" || c === "revoked") return "Your changes weren't saved: you can view this desk but not edit it. Ask the owner for edit access.";
+  if (c === "quota_exceeded") return "Your changes weren't saved: the storage is full. Delete datasets you no longer need.";
+  return "Your changes weren't saved because the connection dropped. Keep this page open; edit any cell to try again.";
+}
+function fromDoc(b) {
+  return {
+    name: String(b.name || "Untitled dataset"),
+    columns: Array.isArray(b.columns) ? b.columns.map(String) : [],
+    rows: Array.isArray(b.rows) ? b.rows.map(r => Array.isArray(r) ? r.map(v => v == null ? "" : String(v)) : []) : [],
+    scale: b.scale && b.scale.points ? { points: +b.scale.points, labels: Array.isArray(b.scale.labels) ? b.scale.labels.map(String) : DEFAULT_LABELS[+b.scale.points] || DEFAULT_LABELS[5] } : null,
+    setup: normSetup(b.setup),
+  };
+}
+
+async function connect() {
+  let db = null;
+  try { db = await (window.claude && window.claude.use ? window.claude.use("db") : null); } catch { db = null; }
+  if (!db) {
+    state.local = true; state.ready = true;
+    setStatus("error", "Not saving");
+    showBanner("Saving is off in this view (you may be signed out or viewing outside claude.ai). You can still enter data and run every analysis, but nothing will be kept after you close the page.");
+    render(); return;
+  }
+  state.db = db;
+  const loadTimer = setTimeout(() => { if (!state.ready) { setStatus("error", "Can't reach storage"); showBanner("Your saved datasets can't be reached yet. Check your connection; this page keeps trying."); } }, 10000);
+  db.collection("datasets").orderBy("name").onSnapshot(snap => {
+    const seen = new Set();
+    for (const d of snap.docs) {
+      seen.add(d.id);
+      if (state.dirty.has(d.id) || state.saving.has(d.id)) continue; // keep local edits
+      state.sets.set(d.id, fromDoc(d.data()));
+    }
+    for (const id of [...state.sets.keys()]) if (!seen.has(id) && !state.dirty.has(id) && !state.saving.has(id)) state.sets.delete(id);
+    state.order = snap.docs.map(d => d.id).filter(id => state.sets.has(id));
+    for (const id of state.sets.keys()) if (!state.order.includes(id)) state.order.push(id);
+    const definitive = !snap.docs.some(d => d.metadata.fromCache);
+    if (definitive || snap.docs.length) { state.ready = true; clearTimeout(loadTimer); if (!state.dirty.size && !state.saving.size) setStatus("saved", "All changes saved"); if ($("#banner").className.indexOf("ok") < 0) showBanner(""); }
+    render(true);
+  }, () => {
+    clearTimeout(loadTimer); state.ready = true;
+    setStatus("error", "Storage unavailable");
+    showBanner("Saved datasets couldn't be loaded. Reload the page to try again.", "err");
+    render();
+  });
+}
+
+// ---------- dataset actions ----------
+function newId() { return state.local || !state.db ? "local-" + Math.random().toString(36).slice(2, 10) : state.db.collection("datasets").doc().id; }
+function addDataset(ds) {
+  const id = newId();
+  state.sets.set(id, ds); state.order.push(id); state.current = id; store.set("rdd.current", id);
+  state.tab = "data"; schedule(id); render();
+}
+function blankDataset() {
+  return { name: "Untitled dataset", columns: ["Respondent", "Variable 1", "Variable 2"], rows: Array.from({ length: 5 }, (_, i) => [String(i + 1), "", ""]), scale: null, setup: null };
+}
+function duplicateStructure(ds) {
+  return { name: ds.name + " (copy)", columns: ds.columns.slice(), rows: [ds.columns.map(() => "")], scale: ds.scale ? JSON.parse(JSON.stringify(ds.scale)) : null, setup: ds.setup ? JSON.parse(JSON.stringify(ds.setup)) : null };
+}
+function touch() { const id = state.current; if (id) schedule(id); }
+
+async function deleteCurrent() {
+  const id = state.current; if (!id) return;
+  clearTimeout(state.timers.get(id)); state.dirty.delete(id);
+  state.sets.delete(id); state.order = state.order.filter(x => x !== id);
+  state.current = state.order[0] || null; store.set("rdd.current", state.current || "");
+  state.armDelete = false; render();
+  if (!state.local && state.db) {
+    try { await state.db.collection("datasets").doc(id).delete(); setStatus("saved", "Dataset deleted"); }
+    catch (e) { setStatus("error", "Not deleted"); showBanner(saveErr(e), "err"); }
+  }
+}
+
+function parseTable(text) {
+  const t = text.replace(/\r\n?/g, "\n").replace(/\n+$/, "");
+  const delim = t.split("\n").some(l => l.includes("\t")) ? "\t" : ",";
+  // Handles quoted cells (incl. line breaks inside quotes) for both TSV and CSV.
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i];
+    if (q) { if (c === '"' && t[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"' && cell === "") q = true;
+    else if (c === delim) { row.push(cell); cell = ""; }
+    else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  row.push(cell); rows.push(row);
+  return rows;
+}
+function csvOf(ds) {
+  const esc = v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  return [ds.columns, ...ds.rows].map(r => ds.columns.map((_, i) => esc(String(r[i] ?? ""))).join(",")).join("\r\n");
+}
+
+// ---------- rendering ----------
+function render(fromRemote) {
+  renderDatasets();
+  const has = state.order.length > 0;
+  $("#emptyAll").hidden = has || !state.ready;
+  $("#main").hidden = !has;
+  if (!has) return;
+  if (!state.sets.has(state.current)) state.current = state.order[0];
+  for (const b of document.querySelectorAll(".tab")) b.setAttribute("aria-selected", String(b.dataset.tab === state.tab));
+  if (fromRemote && (state.tab === "data" || state.tab === "setup") && document.activeElement && $("#view").contains(document.activeElement)) return;
+  const v = $("#view"); v.replaceChildren();
+  if (state.tab === "data") v.append(renderData());
+  else if (state.tab === "frequency") v.append(renderFreq());
+  else if (state.tab === "weighted-mean") v.append(renderWM());
+  else if (state.tab === "pearson") v.append(renderPearson());
+  else v.append(renderSetup());
+}
+function renderDatasets() {
+  const box = $("#datasets"); box.replaceChildren();
+  if (!state.order.length) return;
+  box.append(h("span", { class: "label", style: "margin-right:4px" }, "Datasets"));
+  for (const id of state.order) {
+    const ds = state.sets.get(id);
+    box.append(h("button", { class: "chip", "aria-pressed": String(id === state.current), title: ds.name, onclick: () => { state.current = id; store.set("rdd.current", id); state.armDelete = false; render(); } }, ds.name));
+  }
+  box.append(h("button", { class: "ghost", onclick: () => addDataset(blankDataset()) }, "+ New dataset"));
+}
+
+function renderData() {
+  const ds = cur();
+  const panel = h("div", { class: "panel" });
+  const nameInput = h("input", { type: "text", id: "dsName", value: ds.name, "aria-label": "Dataset name", style: "font-weight:600;flex:1 1 220px;max-width:460px", oninput: e => { ds.name = e.target.value; touch(); renderDatasets(); } });
+  const delBtn = h("button", { class: "danger" + (state.armDelete ? " armed" : ""), onclick: () => { if (state.armDelete) deleteCurrent(); else { state.armDelete = true; render(); } } }, state.armDelete ? "Click again to delete permanently" : "Delete dataset");
+  panel.append(h("div", { class: "row" }, nameInput, h("span", { class: "spacer" }),
+    h("button", { onclick: openImport }, "Paste from Excel / Forms…"),
+    h("button", { onclick: exportCsv }, "Download CSV"),
+    h("button", { onclick: () => addDataset(duplicateStructure(ds)), title: "New empty dataset with the same columns and study setup" }, "Copy structure"),
+    delBtn));
+  const filled = ds.rows.filter(r => r.some((v, i) => i > 0 && !isBlank(v))).length;
+  panel.append(h("p", { class: "muted small" }, `${plural(ds.rows.length, "row", "rows")} (${filled} with answers) × ${plural(ds.columns.length, "column", "columns")}. Tip: paste a block copied from a spreadsheet into any cell to fill from there; Enter moves down.`));
+
+  const table = h("table", { class: "grid" });
+  const su = setupOf(ds);
+  const headRow = h("tr", null, h("th", { class: "rn" }, "#"));
+  ds.columns.forEach((c, ci) => headRow.append(h("th", { title: su?.statements[c] || null }, h("div", { class: "colhead" },
+    h("input", { type: "text", value: c, "data-h": ci, "aria-label": `Column ${ci + 1} name` }),
+    h("button", { class: "x", title: `Delete column “${c}”`, "aria-label": `Delete column ${c}`, "data-dc": ci }, "×")))));
+  headRow.append(h("th", null, h("button", { class: "ghost", "data-addcol": "1", style: "white-space:nowrap" }, "+ Column")));
+  table.append(h("thead", null, headRow));
+  const tb = h("tbody");
+  ds.rows.forEach((r, ri) => {
+    const tr = h("tr", null, h("td", { class: "rn" }, h("button", { class: "x", title: `Delete row ${ri + 1}`, "aria-label": `Delete row ${ri + 1}`, "data-dr": ri }, "×"), String(ri + 1)));
+    ds.columns.forEach((_, ci) => tr.append(h("td", null, h("input", { type: "text", value: r[ci] ?? "", "data-r": ri, "data-c": ci, "aria-label": `Row ${ri + 1}, ${ds.columns[ci]}` }))));
+    tr.append(h("td"));
+    tb.append(tr);
+  });
+  table.append(tb);
+  panel.append(h("div", { class: "gridwrap" }, table));
+  panel.append(h("div", { class: "row" },
+    h("button", { onclick: () => { ds.rows.push(ds.columns.map((_, i) => i === 0 && /respondent/i.test(ds.columns[0]) ? String(ds.rows.length + 1) : "")); touch(); render(); focusCell(ds.rows.length - 1, 0); } }, "+ Row"),
+    h("button", { onclick: () => { for (let i = 0; i < 10; i++) ds.rows.push(ds.columns.map((_, j) => j === 0 && /respondent/i.test(ds.columns[0]) ? String(ds.rows.length + 1) : "")); touch(); render(); } }, "+ 10 rows")));
+
+  table.addEventListener("input", e => {
+    const t = e.target;
+    if (t.dataset.h != null) { const ci = +t.dataset.h; const old = ds.columns[ci]; ds.columns[ci] = t.value; renameRefs(ds, old, t.value); touch(); }
+    else if (t.dataset.r != null) { ds.rows[+t.dataset.r][+t.dataset.c] = t.value; touch(); }
+  });
+  table.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.dc != null) { const ci = +b.dataset.dc; ds.columns.splice(ci, 1); ds.rows.forEach(r => r.splice(ci, 1)); touch(); render(); }
+    else if (b.dataset.dr != null) { ds.rows.splice(+b.dataset.dr, 1); touch(); render(); }
+    else if (b.dataset.addcol) { ds.columns.push("Variable " + (ds.columns.length + 1)); ds.rows.forEach(r => r.push("")); touch(); render(); const ins = document.querySelectorAll("[data-h]"); ins[ins.length - 1]?.select(); }
+  });
+  table.addEventListener("keydown", e => {
+    const t = e.target; if (t.dataset.r == null || e.key !== "Enter") return;
+    e.preventDefault(); const r = +t.dataset.r + (e.shiftKey ? -1 : 1);
+    if (r >= ds.rows.length) { ds.rows.push(ds.columns.map(() => "")); touch(); render(); }
+    focusCell(Math.max(0, r), +t.dataset.c);
+  });
+  table.addEventListener("paste", e => {
+    const t = e.target; if (t.dataset.r == null) return;
+    const text = e.clipboardData && e.clipboardData.getData("text/plain"); if (!text || !/[\t\n]/.test(text.replace(/\n$/, ""))) return;
+    e.preventDefault();
+    const block = parseTable(text); const r0 = +t.dataset.r, c0 = +t.dataset.c;
+    const needCols = c0 + Math.max(...block.map(b => b.length));
+    while (ds.columns.length < needCols) { ds.columns.push("Variable " + (ds.columns.length + 1)); ds.rows.forEach(r => r.push("")); }
+    block.forEach((line, i) => {
+      const ri = r0 + i; while (ds.rows.length <= ri) ds.rows.push(ds.columns.map(() => ""));
+      line.forEach((v, j) => { ds.rows[ri][c0 + j] = v.trim(); });
+    });
+    touch(); render();
+  });
+  return panel;
+}
+function focusCell(r, c) { requestAnimationFrame(() => { const el = document.querySelector(`input[data-r="${r}"][data-c="${c}"]`); el?.focus(); el?.select(); }); }
+function renameRefs(ds, oldName, newName) {
+  const sw = v => v === oldName ? newName : v;
+  const s = state.sel[state.current];
+  if (s) { s.freqCol = sw(s.freqCol); s.wmVal = sw(s.wmVal); s.wmWt = sw(s.wmWt); s.wmCols = s.wmCols.map(sw); s.px = s.px.map(sw); s.py = s.py.map(sw); }
+  const su = setupOf(ds);
+  if (su) {
+    su.profile = su.profile.map(sw);
+    su.parts.forEach(p => { p.items = p.items.map(sw); });
+    if (oldName in su.statements && !(newName in su.statements)) { su.statements[newName] = su.statements[oldName]; delete su.statements[oldName]; }
+  }
+}
+async function exportCsv() {
+  const ds = cur(); const name = (ds.name.replace(/[^\w\- ]+/g, "").trim() || "dataset") + ".csv";
+  let dl = null; try { dl = await window.claude?.use?.("downloads"); } catch {}
+  if (!dl) { showBanner("Downloads aren't available in this view. Select the table and copy it instead."); return; }
+  try { await dl.save({ filename: name, data: csvOf(ds) }); } catch (e) { if (e && e.code !== "cancelled" && e.code !== "declined") showBanner("The CSV couldn't be saved here. Try opening the page in a browser.", "err"); }
+}
+function openImport() { $("#importText").value = ""; $("#importDlg").showModal(); $("#importText").focus(); }
+
+// Match pasted headers (e.g. a Google Forms export with full question text) to this dataset's columns.
+function matchHeaders(ds, headers) {
+  const su = setupOf(ds); const nh = headers.map(normTxt); const used = new Set(); const map = new Map();
+  const stop = new Set(["the", "and", "for", "you", "your", "what", "are", "optional"]);
+  for (const c of ds.columns) {
+    let best = -1, bestScore = 0;
+    const st = su && su.statements[c] ? normTxt(su.statements[c]) : "";
+    nh.forEach((hd, j) => {
+      if (used.has(j) || !hd) return;
+      let score = 0;
+      if (hd === normTxt(c)) score = 90;
+      else if (st) { const key = st.slice(0, 60); if (hd.includes(key) || (hd.length > 25 && st.includes(hd))) score = 100; }
+      else { const words = new Set(hd.split(" ")); score = normTxt(c).split(" ").filter(w => w.length >= 3 && !stop.has(w) && words.has(w)).length; }
+      if (score > bestScore) { bestScore = score; best = j; }
+    });
+    if (best >= 0) { map.set(c, best); used.add(best); }
+  }
+  return { map, unused: headers.map((hd, j) => j).filter(j => !used.has(j) && !isBlank(headers[j])) };
+}
+function doImport(replace) {
+  const ds = cur(); const text = $("#importText").value; if (!text.trim()) { $("#importDlg").close(); return; }
+  const block = parseTable(text).map(r => r.map(v => v.trim())).filter(r => r.some(v => v !== ""));
+  let headers = null;
+  if ($("#importHeader").checked) headers = block.shift();
+  const width = Math.max(headers ? headers.length : 0, ...block.map(r => r.length));
+  let msg = "";
+  const respCol = /respondent/i.test(ds.columns[0] || "") ? 0 : -1;
+  const matched = headers && ds.columns.length ? matchHeaders(ds, headers) : null;
+  if (matched && matched.map.size >= Math.max(2, Math.ceil(ds.columns.length * 0.5))) {
+    // Keep this dataset's columns (and study setup); place each pasted column under its match.
+    const extra = matched.unused;
+    for (const j of extra) { ds.columns.push(headers[j] || "Variable " + (ds.columns.length + 1)); ds.rows.forEach(r => r.push("")); }
+    const srcIdx = ds.columns.map(c => matched.map.has(c) ? matched.map.get(c) : -1);
+    extra.forEach((j, k) => { srcIdx[ds.columns.length - extra.length + k] = j; });
+    const start = replace ? 0 : ds.rows.length;
+    const newRows = block.map((r, i) => ds.columns.map((_, ci) => srcIdx[ci] >= 0 ? (r[srcIdx[ci]] ?? "") : (ci === respCol ? String(start + i + 1) : "")));
+    ds.rows = replace ? newRows : ds.rows.concat(newRows);
+    const missing = ds.columns.filter((c, ci) => srcIdx[ci] < 0 && ci !== respCol);
+    msg = `Imported ${plural(block.length, "response", "responses")}. Matched ${matched.map.size} of your columns` + (extra.length ? `; added ${extra.map(j => `“${headers[j].slice(0, 30)}”`).join(", ")} as new columns (delete any you don't need, such as Timestamp or Name).` : ".") + (missing.length ? ` No pasted column matched: ${missing.join(", ")}.` : "");
+  } else if (replace) {
+    ds.columns = Array.from({ length: width }, (_, i) => (headers && headers[i]) || ds.columns[i] || "Variable " + (i + 1));
+    ds.rows = block.map(r => ds.columns.map((_, i) => r[i] ?? ""));
+    msg = `Imported ${plural(block.length, "row", "rows")}.` + (setupOf(ds) ? " The column names changed, so check the Study setup tab." : "");
+  } else {
+    while (ds.columns.length < width) { ds.columns.push((headers && headers[ds.columns.length]) || "Variable " + (ds.columns.length + 1)); ds.rows.forEach(r => r.push("")); }
+    for (const r of block) ds.rows.push(ds.columns.map((_, i) => r[i] ?? ""));
+    msg = `Added ${plural(block.length, "row", "rows")}.`;
+  }
+  $("#importDlg").close(); touch(); render(); showBanner(msg, "ok");
+}
+
+// ----- shared analysis bits -----
+function colSelect(ds, value, onchange, opts = {}) {
+  const sel = h("select", { onchange: e => onchange(e.target.value || null), id: opts.id });
+  for (const [v, t] of opts.extra || []) { const o = h("option", { value: v }, t); if (v === value) o.selected = true; sel.append(o); }
+  for (const c of ds.columns) { if (opts.numericOnly && !isNumericCol(ds, c)) continue; const o = h("option", { value: c }, c); if (c === value) o.selected = true; sel.append(o); }
+  return sel;
+}
+function colChecks(ds, chosen, onchange, numericOnly) {
+  const box = h("div", { class: "checks" });
+  const cols = ds.columns.filter(c => !numericOnly || isNumericCol(ds, c));
+  if (!cols.length) box.append(h("span", { class: "muted small" }, "No columns with numbers or Likert answers yet."));
+  for (const c of cols) {
+    const cb = h("input", { type: "checkbox" }); cb.checked = chosen.includes(c);
+    cb.addEventListener("change", () => { const next = ds.columns.filter(x => x === c ? cb.checked : chosen.includes(x)); onchange(next); });
+    box.append(h("label", { title: setupOf(ds)?.statements[c] || null }, cb, c));
+  }
+  return box;
+}
+function stat(label, value, key) { return h("div", { class: "stat" + (key ? " key" : "") }, h("span", { class: "label" }, label), h("span", { class: "v" }, value)); }
+function hint(text) { return h("div", { class: "panel empty" }, h("p", { class: "muted" }, text)); }
+function sectionHead(title, sub) { return h("div", { class: "sectionhead" }, h("h2", null, title), sub ? h("p", { class: "muted small" }, sub) : null); }
+
+// ----- frequency -----
+function freqTable(ds, col, sort) {
+  const fq = frequency(columnValues(ds, col));
+  const wrap = h("div", { class: "panel" }, sectionHead(`Frequency and percentage distribution of respondents by ${col}`));
+  if (!fq.n) { wrap.append(h("p", { class: "muted" }, `“${col}” has no answers yet.`)); return wrap; }
+  const numeric = fq.rows.every(r => isFinite(toNum(r.value)));
+  fq.rows.sort(sort === "count" ? (a, b) => b.f - a.f : numeric ? (a, b) => toNum(a.value) - toNum(b.value) : (a, b) => a.value.localeCompare(b.value, undefined, { numeric: true }));
+  const max = Math.max(...fq.rows.map(r => r.pct));
+  const byF = fq.rows.slice().sort((a, b) => b.f - a.f);
+  const rankOf = r => { const above = byF.filter(o => o.f > r.f).length; const ties = byF.filter(o => o.f === r.f).length; const rk = above + 1 + (ties - 1) / 2; return Number.isInteger(rk) ? rk : rk.toFixed(1); };
+  const tbody = h("tbody");
+  for (const r of fq.rows) tbody.append(h("tr", null, h("td", { class: "t" }, r.value), h("td", null, r.f),
+    h("td", null, h("span", { class: "bar", style: `width:${(r.pct / max * 80).toFixed(1)}px` }), fmt(r.pct)), h("td", null, rankOf(r))));
+  wrap.append(h("div", { class: "scroll" }, h("table", { class: "res" },
+    h("thead", null, h("tr", null, h("th", null, col), h("th", null, "Frequency (f)"), h("th", null, "Percentage (%)"), h("th", null, "Rank"))),
+    tbody,
+    h("tfoot", null, h("tr", null, h("td", { class: "t" }, "Total"), h("td", null, fq.n), h("td", null, "100.00"), h("td"))))));
+  const notes = [`P = (f ÷ N) × 100, N = ${fq.n}.`];
+  if (fq.missing) notes.push(`${plural(fq.missing, "blank cell was", "blank cells were")} left out.`);
+  wrap.append(h("p", { class: "formula" }, notes.join(" ")));
+  return wrap;
+}
+function renderFreq() {
+  const ds = cur(), s = selFor(state.current), su = setupOf(ds);
+  if (!ds.columns.length) return hint("Add columns on the Data tab first.");
+  const profile = (su?.profile || []).filter(c => colIndex(ds, c) >= 0);
+  if (s.freqCol && colIndex(ds, s.freqCol) < 0) s.freqCol = "";
+  if (!s.freqCol && !profile.length) s.freqCol = ds.columns.find(c => !/respondent|^id$|name|timestamp/i.test(c)) || ds.columns[0];
+  const out = h("div", { class: "stack" });
+  const sortSel = h("select", { id: "freqSort", onchange: e => { s.freqSort = e.target.value; render(); } },
+    h("option", { value: "value" }, "By value"), h("option", { value: "count" }, "By frequency (high to low)"));
+  sortSel.value = s.freqSort;
+  out.append(h("div", { class: "panel" }, h("div", { class: "controls" },
+    h("label", { class: "field" }, h("span", { class: "label" }, "Variable"), colSelect(ds, s.freqCol, v => { s.freqCol = v || ""; render(); }, { id: "freqCol", extra: profile.length ? [["", `All profile variables (${profile.length})`]] : [] })),
+    h("label", { class: "field" }, h("span", { class: "label" }, "Order"), sortSel))));
+  const cols = s.freqCol ? [s.freqCol] : profile;
+  for (const c of cols) out.append(freqTable(ds, c, s.freqSort));
+  return out;
+}
+
+// ----- weighted mean -----
+function itemStats(ds, c, k) {
+  const f = Array(k).fill(0); let invalid = 0;
+  for (const raw of columnValues(ds, c)) { const v = nv(ds, raw); if (!isFinite(v)) { if (!isBlank(raw)) invalid++; continue; } if (!Number.isInteger(v) || v < 1 || v > k) { invalid++; continue; } f[v - 1]++; }
+  const n = f.reduce((a, b) => a + b, 0);
+  const sum = f.reduce((a, x, i) => a + x * (i + 1), 0);
+  const wm = n ? sum / n : NaN;
+  const ss = f.reduce((a, x, i) => a + x * (i + 1 - wm) ** 2, 0);
+  return { c, f, n, sum, wm, sd: n > 1 ? Math.sqrt(ss / (n - 1)) : NaN, invalid };
+}
+function rankItems(items) {
+  const valid = items.filter(it => it.n);
+  items.forEach(it => {
+    if (!it.n) { it.rank = NaN; return; }
+    const above = valid.filter(o => Math.round(o.wm * 100) > Math.round(it.wm * 100)).length;
+    const ties = valid.filter(o => Math.round(o.wm * 100) === Math.round(it.wm * 100)).length;
+    it.rank = above + 1 + (ties - 1) / 2;
+  });
+  return valid.length ? valid.reduce((a, it) => a + it.wm, 0) / valid.length : NaN;
+}
+const rankTxt = r => !isFinite(r) ? "—" : Number.isInteger(r) ? String(r) : r.toFixed(1);
+function scaleLegend(ds, kinds) {
+  const sc = scaleOf(ds); const k = sc.points; const ranges = scaleRanges(k);
+  const head = h("tr", null, h("th", null, "Scale"), h("th", null, "Mean range"), h("th", null, "Rating"));
+  const su = setupOf(ds);
+  for (const kd of kinds) head.append(h("th", null, kd === "rating" ? "" : (su?.kindNames[kd] || kd) + " equivalent"));
+  const tb = h("tbody");
+  for (let i = k - 1; i >= 0; i--) {
+    const tr = h("tr", null, h("td", null, i + 1), h("td", null, `${fmt(ranges[i][0])}–${fmt(ranges[i][1])}`), h("td", { class: "t" }, sc.labels[i] || ""));
+    for (const kd of kinds) tr.append(h("td", { class: "t" }, equivalentsFor(ds, kd)[i] || ""));
+    tb.append(tr);
+  }
+  return h("div", { class: "scroll" }, h("table", { class: "res" }, h("thead", null, head), tb));
+}
+function partTable(ds, part, showF) {
+  const sc = scaleOf(ds); const k = sc.points; const su = setupOf(ds);
+  const labels = equivalentsFor(ds, part.kind);
+  const items = partItems(ds, part).map(c => itemStats(ds, c, k));
+  const overall = rankItems(items);
+  const panel = h("div", { class: "panel" }, sectionHead(part.name, `${su.kindNames[part.kind]} · ${plural(items.length, "item", "items")}`));
+  if (!items.length) { panel.append(h("p", { class: "muted" }, "This part has no items. Pick its columns on the Study setup tab.")); return { panel, overall, part }; }
+  const head = h("tr", null, h("th", null, "Indicators"));
+  if (showF) for (let i = k - 1; i >= 0; i--) head.append(h("th", { title: sc.labels[i] }, `${i + 1} (f)`));
+  head.append(h("th", null, "WM"), h("th", null, "SD"), h("th", null, "Descriptive equivalent"), h("th", null, "Rank"));
+  const tb = h("tbody");
+  for (const it of items) {
+    const tr = h("tr", null, h("td", { class: "t stmt" }, h("span", { class: "code" }, it.c), su.statements[it.c] || ""));
+    if (showF) for (let i = k - 1; i >= 0; i--) tr.append(h("td", null, it.f[i]));
+    tr.append(h("td", null, h("strong", null, fmt(it.wm))), h("td", null, fmt(it.sd)), h("td", { class: "t" }, it.n ? h("span", { class: "pill" }, interpret(it.wm, k, labels)) : "—"), h("td", null, rankTxt(it.rank)));
+    tb.append(tr);
+  }
+  panel.append(h("div", { class: "scroll" }, h("table", { class: "res" }, h("thead", null, head), tb,
+    h("tfoot", null, h("tr", null, h("td", { class: "t", colspan: String(1 + (showF ? k : 0)) }, "Overall weighted mean"), h("td", null, fmt(overall)), h("td"), h("td", { class: "t" }, isFinite(overall) ? h("span", { class: "pill" }, interpret(overall, k, labels)) : "—"), h("td"))))));
+  const n = Math.max(0, ...items.map(it => it.n));
+  const issues = items.filter(it => it.invalid);
+  const notes = [`WM = Σfx ÷ N, N = ${n}. Overall = average of the ${items.length} item means.`];
+  if (issues.length) notes.push(`Answers that aren't 1–${k} were left out: ${issues.map(i => `${i.c} (${i.invalid})`).join(", ")}.`);
+  panel.append(h("p", { class: "formula" }, notes.join(" ")));
+  return { panel, overall, part };
+}
+function renderWM() {
+  const ds = cur(), s = selFor(state.current), su = setupOf(ds);
+  const hasParts = !!(su && su.parts.length);
+  if (!s.wmMode) s.wmMode = hasParts ? "parts" : "likert";
+  if (s.wmMode === "parts" && !hasParts) s.wmMode = "likert";
+  const out = h("div", { class: "stack" });
+  const modeSel = h("select", { id: "wmMode", onchange: e => { s.wmMode = e.target.value; render(); } },
+    hasParts ? h("option", { value: "parts" }, "Study parts (from Study setup)") : null,
+    h("option", { value: "likert" }, "Pick Likert items (Σfx ÷ N)"), h("option", { value: "weights" }, "Values with a weight column (Σwx ÷ Σw)"));
+  modeSel.value = s.wmMode;
+  const top = h("div", { class: "panel" }, h("div", { class: "controls" }, h("label", { class: "field" }, h("span", { class: "label" }, "Method"), modeSel)));
+  out.append(top);
+
+  if (s.wmMode === "parts") {
+    const showF = h("input", { type: "checkbox", id: "wmShowF" }); showF.checked = !!s.showF;
+    showF.addEventListener("change", () => { s.showF = showF.checked; render(); });
+    top.firstChild.append(h("label", { class: "field" }, h("span", { class: "label" }, "Table detail"), h("span", { class: "row small" }, showF, "Show the count for each scale point")));
+    const kinds = [...new Set(su.parts.map(p => p.kind))];
+    top.append(h("details", null, h("summary", null, "Scale and descriptive equivalents"), h("div", { style: "height:8px" }), scaleLegend(ds, kinds)));
+    const results = su.parts.map(p => partTable(ds, p, s.showF));
+    // summary
+    const k = scaleOf(ds).points;
+    const sumTb = h("tbody");
+    for (const r of results) sumTb.append(h("tr", null, h("td", { class: "t" }, r.part.name), h("td", null, fmt(r.overall)), h("td", { class: "t" }, isFinite(r.overall) ? h("span", { class: "pill" }, interpret(r.overall, k, equivalentsFor(ds, r.part.kind))) : "—")));
+    out.append(h("div", { class: "panel" }, sectionHead("Summary of overall weighted means"),
+      h("div", { class: "scroll" }, h("table", { class: "res" }, h("thead", null, h("tr", null, h("th", null, "Part"), h("th", null, "Overall WM"), h("th", null, "Descriptive equivalent"))), sumTb))));
+    for (const r of results) out.append(r.panel);
+    return out;
+  }
+  const numCols = ds.columns.filter(c => isNumericCol(ds, c));
+  if (!numCols.length) { out.append(hint("Weighted mean needs columns of Likert answers (1–5 or words like “Agree”) or scores. Enter them on the Data tab.")); return out; }
+  if (s.wmMode === "weights") { out.append(renderWMWeights(ds, s, numCols)); return out; }
+
+  const panel = h("div", { class: "panel" });
+  const sc = scaleOf(ds); const k = sc.points; const labels = sc.labels;
+  s.wmCols = s.wmCols.filter(c => numCols.includes(c));
+  if (!s.wmCols.length) s.wmCols = numCols.filter(c => { const v = columnValues(ds, c).map(x => nv(ds, x)).filter(isFinite); return v.length && v.every(x => Number.isInteger(x) && x >= 1 && x <= k); });
+  panel.append(h("div", { class: "field" }, h("span", { class: "label" }, "Items to include"), colChecks(ds, s.wmCols, v => { s.wmCols = v; render(); }, true)));
+  if (!s.wmCols.length) { panel.append(h("p", { class: "muted" }, `Tick the item columns to include. Answers must be 1 to ${k} (or the matching words).`)); out.append(panel); return out; }
+  const items = s.wmCols.map(c => itemStats(ds, c, k));
+  const overall = rankItems(items);
+  const head = h("tr", null, h("th", null, "Item"));
+  for (let i = k - 1; i >= 0; i--) head.append(h("th", { title: labels[i] }, `${i + 1} (f)`));
+  head.append(h("th", null, "N"), h("th", null, "WM"), h("th", null, "SD"), h("th", null, "Interpretation"), h("th", null, "Rank"));
+  const tb = h("tbody");
+  for (const it of items) {
+    const tr = h("tr", null, h("td", { class: "t" }, it.c));
+    for (let i = k - 1; i >= 0; i--) tr.append(h("td", null, it.f[i]));
+    tr.append(h("td", null, it.n), h("td", null, h("strong", null, fmt(it.wm))), h("td", null, fmt(it.sd)), h("td", { class: "t" }, h("span", { class: "pill" }, interpret(it.wm, k, labels))), h("td", null, rankTxt(it.rank)));
+    tb.append(tr);
+  }
+  panel.append(h("div", { class: "scroll" }, h("table", { class: "res" }, h("thead", null, head), tb,
+    h("tfoot", null, h("tr", null, h("td", { class: "t", colspan: String(k + 2) }, "Overall weighted mean"), h("td", null, fmt(overall)), h("td"), h("td", { class: "t" }, h("span", { class: "pill" }, interpret(overall, k, labels))), h("td"))))));
+  panel.append(h("p", { class: "formula" }, `WM = Σfx ÷ N. Interpretation uses the scale on the Study setup tab (${k} points, interval width ${fmt((k - 1) / k)}).`));
+  out.append(panel);
+  return out;
+}
+function renderWMWeights(ds, s, numCols) {
+  const panel = h("div", { class: "panel" });
+  if (!numCols.includes(s.wmVal)) s.wmVal = numCols[0];
+  if (!numCols.includes(s.wmWt)) s.wmWt = numCols.find(c => c !== s.wmVal) || numCols[0];
+  panel.append(h("div", { class: "controls" },
+    h("label", { class: "field" }, h("span", { class: "label" }, "Value (x)"), colSelect(ds, s.wmVal, v => { s.wmVal = v; render(); }, { numericOnly: true, id: "wmVal" })),
+    h("label", { class: "field" }, h("span", { class: "label" }, "Weight (w)"), colSelect(ds, s.wmWt, v => { s.wmWt = v; render(); }, { numericOnly: true, id: "wmWt" }))));
+  const xs = columnValues(ds, s.wmVal).map(v => nv(ds, v)), ws = columnValues(ds, s.wmWt).map(v => nv(ds, v));
+  let sw = 0, swx = 0, n = 0;
+  for (let i = 0; i < xs.length; i++) if (isFinite(xs[i]) && isFinite(ws[i])) { sw += ws[i]; swx += ws[i] * xs[i]; n++; }
+  const wm = sw ? swx / sw : NaN;
+  panel.append(h("div", { class: "stats" }, stat("Weighted mean", fmt(wm, 4), true), stat("Σw", fmt(sw, 2)), stat("Σwx", fmt(swx, 2)), stat("Rows used", n)));
+  panel.append(h("p", { class: "formula" }, `Weighted mean = Σ(w·x) ÷ Σw = ${fmt(swx, 2)} ÷ ${fmt(sw, 2)}. Rows missing either value are left out.`));
+  return panel;
+}
+
+// ----- pearson -----
+function compositeValues(ds, cols) {
+  const idx = cols.map(c => colIndex(ds, c)).filter(i => i >= 0);
+  return ds.rows.map(r => { const v = idx.map(i => nv(ds, r[i])); return v.length && v.every(isFinite) ? v.reduce((a, b) => a + b, 0) / v.length : NaN; });
+}
+function nameOf(ds, cols) {
+  const part = (setupOf(ds)?.parts || []).find(p => { const it = partItems(ds, p); return it.length === cols.length && it.every(c => cols.includes(c)); });
+  if (part) return part.name;
+  return cols.length === 1 ? cols[0] : `mean of ${cols.join(", ")}`;
+}
+function renderPearson() {
+  const ds = cur(), s = selFor(state.current), su = setupOf(ds);
+  const out = h("div", { class: "stack" });
+  const alpha = s.alpha ?? su?.alpha ?? 0.05;
+  const pairs = (su?.pairs || []).map(([a, b]) => [findPart(ds, a), findPart(ds, b)]).filter(([a, b]) => a && b && partItems(ds, a).length && partItems(ds, b).length);
+
+  if (pairs.length) {
+    const tb = h("tbody");
+    for (const [a, b] of pairs) {
+      const R = pearson(compositeValues(ds, partItems(ds, a)), compositeValues(ds, partItems(ds, b)));
+      const ok = R.n >= 3 && isFinite(R.r);
+      const sig = ok && R.p < alpha;
+      tb.append(h("tr", null,
+        h("td", { class: "t" }, `${a.name} × ${b.name}`),
+        h("td", null, R.n), h("td", null, ok ? fmt(R.r, 3) : "—"), h("td", { class: "t" }, ok ? rStrength(R.r) : "—"),
+        h("td", null, ok ? fmtP(R.p) : "—"),
+        h("td", { class: "t" }, ok ? (sig ? "Reject H₀ (accept Hₐ)" : "Fail to reject H₀") : "—"),
+        h("td", { class: "t" }, ok ? h("span", { class: "pill" + (sig ? " good" : " no") }, sig ? "Significant" : "Not significant") : h("span", { class: "muted small" }, R.n < 3 ? "Needs 3+ complete responses" : "No variation")),
+        h("td", { class: "t" }, h("button", { class: "link", onclick: () => { s.px = partItems(ds, a); s.py = partItems(ds, b); render(); requestAnimationFrame(() => $("#pearsonDetail")?.scrollIntoView({ behavior: "smooth", block: "start" })); } }, "Details"))));
+    }
+    out.append(h("div", { class: "panel" },
+      sectionHead("Test of significant relationship", `Pearson r between each part's mean score per respondent, tested at α = ${alpha}.`),
+      h("div", { class: "scroll" }, h("table", { class: "res" },
+        h("thead", null, h("tr", null, h("th", null, "Variables"), h("th", null, "N"), h("th", null, "r"), h("th", null, "Strength"), h("th", null, "p-value"), h("th", null, "Decision"), h("th", null, "Interpretation"), h("th", null, ""))), tb)),
+      h("p", { class: "formula" }, `If p < ${alpha}, the relationship is significant and the alternative hypothesis (Hₐ) is accepted. Each respondent's x and y are the means of their answers in that part; respondents with a blank item in either part are left out.`)));
+  }
+
+  const numCols = ds.columns.filter(c => isNumericCol(ds, c));
+  if (numCols.length < 2) { out.append(hint("Pearson r needs at least two columns of numbers or Likert answers. Enter them on the Data tab.")); return out; }
+  s.px = s.px.filter(c => numCols.includes(c)); s.py = s.py.filter(c => numCols.includes(c));
+  if (!s.px.length) s.px = pairs.length ? partItems(ds, pairs[0][0]).filter(c => numCols.includes(c)) : [numCols[numCols.length - 2]];
+  if (!s.py.length) s.py = pairs.length ? partItems(ds, pairs[0][1]).filter(c => numCols.includes(c)) : [numCols[numCols.length - 1]];
+  const panel = h("div", { class: "panel", id: "pearsonDetail" });
+  panel.append(sectionHead(pairs.length ? "Details and custom correlation" : "Pearson r", "Tick one column, or several to use each respondent's mean of them."));
+  const alphaSel = h("select", { id: "alpha", onchange: e => { s.alpha = +e.target.value; render(); } }, h("option", { value: "0.05" }, "0.05"), h("option", { value: "0.01" }, "0.01"), h("option", { value: "0.1" }, "0.10"));
+  alphaSel.value = String(alpha);
+  panel.append(h("div", { class: "controls" },
+    h("div", { class: "field" }, h("span", { class: "label" }, "Variable X"), colChecks(ds, s.px, v => { s.px = v; render(); }, true)),
+    h("div", { class: "field" }, h("span", { class: "label" }, "Variable Y"), colChecks(ds, s.py, v => { s.py = v; render(); }, true)),
+    h("label", { class: "field" }, h("span", { class: "label" }, "Level of significance (α)"), alphaSel)));
+  out.append(panel);
+  if (!s.px.length || !s.py.length) { panel.append(h("p", { class: "muted" }, "Tick at least one column for X and one for Y.")); return out; }
+  const xName = nameOf(ds, s.px), yName = nameOf(ds, s.py);
+  const R = pearson(compositeValues(ds, s.px), compositeValues(ds, s.py));
+  if (R.n < 3 || !isFinite(R.r)) { panel.append(h("p", { class: "muted" }, R.n < 3 ? "At least 3 complete responses are needed." : "r can't be computed: one variable has no variation (all values equal).")); return out; }
+  const sig = R.p < alpha;
+  panel.append(h("div", { class: "stats" },
+    stat("Pearson r", fmt(R.r, 3), true), stat("r²", fmt(R.r2, 3)), stat("t", isFinite(R.t) ? fmt(R.t, 3) : "∞"), stat("df", R.df),
+    stat("p-value (2-tailed)", fmtP(R.p)), stat("N", R.n)));
+  panel.append(h("div", { class: "verdict" },
+    h("span", { class: "pill" + (sig ? " good" : " no") }, sig ? "Significant" : "Not significant"), " ",
+    `r = ${fmt(R.r, 3)} shows a ${rStrength(R.r).toLowerCase()} relationship between ${xName} and ${yName}. `,
+    sig ? `Since p ${R.p < 0.001 ? "< .001" : "= " + fmt(R.p, 3)} is less than α = ${alpha}, the null hypothesis is rejected and the alternative hypothesis is accepted: the relationship is significant.`
+        : `Since p = ${fmt(R.p, 3)} is not less than α = ${alpha}, the null hypothesis is not rejected: the relationship is not significant.`));
+
+  const tbl = h("table", { class: "res" },
+    h("thead", null, h("tr", null, h("th", null, "Variable"), h("th", null, "Mean"), h("th", null, "SD"))),
+    h("tbody", null,
+      h("tr", null, h("td", { class: "t" }, `X: ${xName}`), h("td", null, fmt(R.mx)), h("td", null, fmt(R.sdx))),
+      h("tr", null, h("td", { class: "t" }, `Y: ${yName}`), h("td", null, fmt(R.my)), h("td", null, fmt(R.sdy)))));
+  const scaleTbl = h("table", { class: "res" },
+    h("thead", null, h("tr", null, h("th", null, "|r|"), h("th", null, "Strength"))),
+    h("tbody", null, ...[["0.80–1.00", "Very strong"], ["0.60–0.79", "Strong"], ["0.40–0.59", "Moderate"], ["0.20–0.39", "Weak"], ["0.00–0.19", "Very weak"]].map(([a, b]) => h("tr", null, h("td", null, a), h("td", { class: "t" }, b)))));
+  const left = h("div", { style: "display:grid;gap:14px;min-width:0" }, h("div", { class: "scroll" }, tbl), h("div", { class: "scroll" }, scaleTbl),
+    h("details", null, h("summary", null, "Show computation"), h("div", { style: "height:8px" }),
+      h("div", { class: "scroll" }, h("table", { class: "res" }, h("tbody", null,
+        ...[["N", R.n], ["Σx", fmt(R.sx, 4)], ["Σy", fmt(R.sy, 4)], ["Σxy", fmt(R.sxy, 4)], ["Σx²", fmt(R.sx2, 4)], ["Σy²", fmt(R.sy2, 4)]].map(([a, b]) => h("tr", null, h("td", { class: "t" }, a), h("td", null, b)))))),
+      h("p", { class: "formula", style: "margin-top:8px" }, "r = [NΣxy − (Σx)(Σy)] ÷ √{[NΣx² − (Σx)²][NΣy² − (Σy)²]};  t = r√(N − 2) ÷ √(1 − r²)")));
+  panel.append(h("div", { class: "split" }, left, scatter(R, xName, yName)));
+  const dropped = ds.rows.length - R.n;
+  if (dropped > 0) panel.append(h("p", { class: "formula" }, `${plural(dropped, "row was", "rows were")} left out because an answer was blank or not a number.`));
+  return out;
+}
+function scatter(R, xName, yName) {
+  const W = 420, H = 300, m = { l: 44, r: 14, t: 12, b: 40 };
+  const xs = R.pairs.map(p => p[0]), ys = R.pairs.map(p => p[1]);
+  const nice = (lo, hi) => { if (lo === hi) { lo -= 1; hi += 1; } const pad = (hi - lo) * 0.06; return [lo - pad, hi + pad]; };
+  const [x0, x1] = nice(Math.min(...xs), Math.max(...xs)), [y0, y1] = nice(Math.min(...ys), Math.max(...ys));
+  const X = v => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (t, a, txt) => { const e = document.createElementNS(NS, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); if (txt != null) e.textContent = txt; return e; };
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": `Scatter plot of ${yName} against ${xName}` });
+  svg.style.maxWidth = "100%";
+  const ticks = (a, b) => { const step = Math.pow(10, Math.floor(Math.log10((b - a) / 4))); const mult = [1, 2, 5, 10].find(mu => (b - a) / (step * mu) <= 6); const st = step * mult; const o = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) o.push(+v.toFixed(10)); return o; };
+  const dec = v => Number.isInteger(v) ? String(v) : v.toFixed(1);
+  const defs = el("defs", {}); const cp = el("clipPath", { id: "clip" }); cp.append(el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b })); defs.append(cp); svg.append(defs);
+  for (const v of ticks(y0, y1)) { svg.append(el("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 1 })); svg.append(el("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end" }, dec(v))); }
+  for (const v of ticks(x0, x1)) svg.append(el("text", { x: X(v), y: H - m.b + 16, "text-anchor": "middle" }, dec(v)));
+  svg.append(el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: "var(--muted)", "stroke-width": 1 }));
+  if (isFinite(R.slope)) svg.append(el("line", { x1: X(x0), y1: Y(R.icept + R.slope * x0), x2: X(x1), y2: Y(R.icept + R.slope * x1), stroke: "var(--accent)", "stroke-width": 2, "stroke-dasharray": "5 4", "clip-path": "url(#clip)" }));
+  for (const [x, y] of R.pairs) svg.append(el("circle", { cx: X(x), cy: Y(y), r: 4, fill: "var(--accent)", "fill-opacity": 0.45, stroke: "var(--accent)", "stroke-width": 1 }));
+  const short = s => s.length > 44 ? s.slice(0, 42) + "…" : s;
+  svg.append(el("text", { x: (m.l + W - m.r) / 2, y: H - 6, "text-anchor": "middle" }, "X: " + short(xName)));
+  svg.append(el("text", { x: 12, y: (m.t + H - m.b) / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${(m.t + H - m.b) / 2})` }, "Y: " + short(yName)));
+  return h("figure", { style: "margin:0;display:grid;gap:6px;min-width:0" }, svg, h("figcaption", { class: "muted small" }, `Each dot is one respondent (overlapping dots look darker). Dashed line: best fit, y = ${fmt(R.icept, 2)} + ${fmt(R.slope, 3)}x.`));
+}
+
+// ----- study setup -----
+function renderSetup() {
+  const ds = cur(); const su = ensureSetup(ds); const sc = scaleOf(ds); const k = sc.points;
+  const out = h("div", { class: "stack" });
+  const changed = (rerender = true) => { touch(); if (rerender) render(); };
+
+  // Profile
+  out.append(h("div", { class: "panel" }, sectionHead("Respondents' profile", "These columns get a frequency and percentage table each."),
+    colChecks(ds, su.profile, v => { su.profile = v; changed(); }, false)));
+
+  // Scale
+  const pointsSel = h("select", { id: "setupPoints", onchange: e => { const p = +e.target.value; ds.scale = { points: p, labels: DEFAULT_LABELS[p].slice() }; su.equivalents = { factor: [], decision: [] }; changed(); } },
+    ...[3, 4, 5, 6, 7].map(p => h("option", { value: p }, `${p}-point scale`)));
+  pointsSel.value = String(k);
+  const ranges = scaleRanges(k);
+  const tb = h("tbody");
+  for (let i = k - 1; i >= 0; i--) {
+    const mk = (val, set, id) => { const inp = h("input", { type: "text", value: val || "", id, style: "width:100%" }); inp.addEventListener("change", () => { set(inp.value); changed(false); }); return inp; };
+    const eqF = equivalentsFor(ds, "factor"), eqD = equivalentsFor(ds, "decision");
+    tb.append(h("tr", null, h("td", null, i + 1), h("td", null, `${fmt(ranges[i][0])}–${fmt(ranges[i][1])}`),
+      h("td", { class: "t" }, mk(sc.labels[i], v => { ds.scale = { points: k, labels: sc.labels.map((l, j) => j === i ? v : l) }; }, `sl${i}`)),
+      h("td", { class: "t" }, mk(eqF[i], v => { su.equivalents.factor = eqF.map((l, j) => j === i ? v : l); }, `ef${i}`)),
+      h("td", { class: "t" }, mk(eqD[i], v => { su.equivalents.decision = eqD.map((l, j) => j === i ? v : l); }, `ed${i}`))));
+  }
+  const kindF = h("input", { type: "text", value: su.kindNames.factor, id: "knF", style: "width:100%" }); kindF.addEventListener("change", () => { su.kindNames.factor = kindF.value; changed(false); });
+  const kindD = h("input", { type: "text", value: su.kindNames.decision, id: "knD", style: "width:100%" }); kindD.addEventListener("change", () => { su.kindNames.decision = kindD.value; changed(false); });
+  out.append(h("div", { class: "panel" }, sectionHead("Rating scale and descriptive equivalents", "Means are read as reported (2 decimals): with 5 points, 1.80 is the lowest band and 1.81 the next."),
+    h("label", { class: "field", style: "max-width:220px" }, h("span", { class: "label" }, "Scale"), pointsSel),
+    h("div", { class: "scroll" }, h("table", { class: "res" },
+      h("thead", null, h("tr", null, h("th", null, "Score"), h("th", null, "Mean range"), h("th", null, "Rating"), h("th", null, kindF), h("th", null, kindD))), tb))));
+
+  // Parts
+  const partsBox = h("div", { class: "panel" }, sectionHead("Questionnaire parts", "Each part gets its own weighted mean table. Its mean score per respondent is used for Pearson r."));
+  su.parts.forEach((p, pi) => {
+    const nameIn = h("input", { type: "text", value: p.name, id: `pn${pi}`, style: "flex:1 1 240px;font-weight:600" });
+    nameIn.addEventListener("change", () => { p.name = nameIn.value; changed(false); });
+    const kindSel = h("select", { id: `pk${pi}`, onchange: e => { p.kind = e.target.value; changed(); } }, h("option", { value: "factor" }, su.kindNames.factor), h("option", { value: "decision" }, su.kindNames.decision));
+    kindSel.value = p.kind;
+    const box = h("div", { class: "partbox" },
+      h("div", { class: "row" }, nameIn, kindSel, h("button", { class: "danger", onclick: () => { su.parts.splice(pi, 1); su.pairs = su.pairs.filter(pr => !pr.includes(p.id)); changed(); } }, "Remove part")),
+      colChecks(ds, p.items, v => { p.items = v; changed(); }, false));
+    for (const c of partItems(ds, p)) {
+      const st = h("input", { type: "text", value: su.statements[c] || "", placeholder: "Statement (shown in the tables)", id: `st-${pi}-${c}`, style: "width:100%" });
+      st.addEventListener("change", () => { su.statements[c] = st.value; changed(false); });
+      box.append(h("div", { class: "stmtrow" }, h("span", { class: "code" }, c), st));
+    }
+    partsBox.append(box);
+  });
+  partsBox.append(h("div", { class: "row" }, h("button", { onclick: () => { su.parts.push({ id: "p" + Date.now().toString(36), name: "Part " + (su.parts.length + 1), kind: "factor", items: [] }); changed(); } }, "+ Add part")));
+  out.append(partsBox);
+
+  // Pairs
+  const pairBox = h("div", { class: "panel" }, sectionHead("Relationships to test (Pearson r)", "Each row correlates one part's mean score with another's."));
+  const partOpts = (val, onch, id) => { const s = h("select", { id, onchange: e => onch(e.target.value) }, ...su.parts.map(p => h("option", { value: p.id }, p.name))); s.value = val; return s; };
+  su.pairs.forEach((pr, i) => pairBox.append(h("div", { class: "row" },
+    partOpts(pr[0], v => { pr[0] = v; changed(false); }, `pa${i}`), h("span", { class: "muted" }, "×"), partOpts(pr[1], v => { pr[1] = v; changed(false); }, `pb${i}`),
+    h("button", { class: "x", "aria-label": "Remove", onclick: () => { su.pairs.splice(i, 1); changed(); } }, "×"))));
+  const alphaSel = h("select", { id: "setupAlpha", onchange: e => { su.alpha = +e.target.value; changed(false); } }, h("option", { value: "0.05" }, "α = 0.05"), h("option", { value: "0.01" }, "α = 0.01"), h("option", { value: "0.1" }, "α = 0.10"));
+  alphaSel.value = String(su.alpha);
+  pairBox.append(h("div", { class: "row" },
+    su.parts.length >= 2 ? h("button", { onclick: () => { su.pairs.push([su.parts[0].id, su.parts[1].id]); changed(); } }, "+ Add relationship") : h("span", { class: "muted small" }, "Add at least two parts first."),
+    h("span", { class: "spacer" }), h("span", { class: "label" }, "Significance level"), alphaSel));
+  out.append(pairBox);
+  return out;
+}
+
+// ---------- wiring ----------
+document.querySelector(".tabs").addEventListener("click", e => {
+  const b = e.target.closest(".tab"); if (!b) return;
+  state.tab = b.dataset.tab; state.armDelete = false;
+  if (location.hash !== "#" + state.tab) history.replaceState(null, "", "#" + state.tab);
+  render();
+});
+window.addEventListener("hashchange", () => { const t = location.hash.slice(1); if (TABS.includes(t)) { state.tab = t; render(); } });
+$("#emptyNew").addEventListener("click", () => addDataset(blankDataset()));
+$("#importCancel").addEventListener("click", () => $("#importDlg").close());
+$("#importReplace").addEventListener("click", () => doImport(true));
+$("#importAppend").addEventListener("click", () => doImport(false));
+window.addEventListener("beforeunload", e => { if (state.dirty.size || state.saving.size) { for (const id of state.dirty) flush(id); e.preventDefault(); } });
+
+{ const t = location.hash.slice(1); if (TABS.includes(t)) state.tab = t; }
+render();
+connect();
+window.__rdd = { pearson, frequency, ibeta, tTwoTailedP, interpret, scaleRanges, nv: v => nv({ scale: null }, v), parseTable,
+  load(doc) { const id = newId(); state.sets.set(id, fromDoc(doc)); state.order.push(id); state.current = id; render(); } };
+})();
+</script>

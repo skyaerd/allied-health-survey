@@ -1,0 +1,17 @@
+# Never upload respondents' data or passwords to GitHub
+research.db
+research.db-*
+*.db
+backups/
+*.csv
+*.xlsx
+.streamlit/secrets.toml
+*service-account*.json
+*-key*.json
+google-key*.json
+
+# Local tools
+.venv/
+__pycache__/
+.impeccable/
+.download-copy.db

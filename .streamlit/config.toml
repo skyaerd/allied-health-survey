@@ -1,0 +1,18 @@
+[server]
+headless = true
+port = 8501
+address = "0.0.0.0"
+runOnSave = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#1d5f86"
+# Cool ink on paper, matching the chart colours (app.py ACCENT) and the earlier HTML tool
+textColor = "#15202a"
+secondaryBackgroundColor = "#eef3f6"
