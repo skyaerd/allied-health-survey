@@ -132,6 +132,8 @@ ITEMS = {
     "Q20": "The opportunity to work abroad makes me firmly decide to take an allied health program in college.",
 }
 Q_COLS = list(ITEMS)
+# Each part restarts at 1 on the paper questionnaire; the saved columns stay Q1-Q20 so old data still loads.
+Q_NUM = {q: str(i % 5 + 1) for i, q in enumerate(Q_COLS)}
 
 PARTS = [
     {"key": "II", "title": "Financial Factors", "role": "IV", "sop": "2.1", "items": Q_COLS[0:5]},
@@ -652,7 +654,7 @@ def wm_chart(res: dict) -> bytes:
     y = np.arange(len(items))[::-1]
     vals = [it["wm"] if it["n"] else 0 for it in items]
     ax.barh(y, vals, color=ACCENT, height=0.6)
-    ax.set_yticks(y, [it["item"] for it in items])
+    ax.set_yticks(y, [Q_NUM[it["item"]] for it in items])
     for hi in [b[0] for b in BANDS[:-1]]:
         ax.axvline(hi, color="#9aa7b1", lw=0.8, ls="--")
     for yi, v in zip(y, vals):
@@ -817,7 +819,7 @@ def analyze(df: pd.DataFrame) -> dict:
         role = part["role"]
         rows = []
         for it in res["items"]:
-            rows.append({"Indicators": f"{it['item']}. {ITEMS[it['item']]}", "WM": f2(it["wm"]) if it["n"] else "—",
+            rows.append({"Indicators": f"{Q_NUM[it['item']]}. {ITEMS[it['item']]}", "WM": f2(it["wm"]) if it["n"] else "—",
                          "SD": f2(it["sd"]) if it["n"] > 1 else "—", "Verbal Interpretation": interpret(it["wm"], role) if it["n"] else "—",
                          "Rank": "—" if not it["n"] else (str(int(it["rank"])) if float(it["rank"]).is_integer() else f"{it['rank']:.1f}")})
         rows.append({"Indicators": "Overall Weighted Mean", "WM": f2(res["overall"]), "SD": "",
@@ -834,10 +836,10 @@ def analyze(df: pd.DataFrame) -> dict:
             hi = max(valid, key=lambda it: it["wm"])
             lo = min(valid, key=lambda it: it["wm"])
             draft = (f"Part {part['key']} ({part['title']}) obtained an overall weighted mean of {f2(res['overall'])}, "
-                     f"interpreted as {interpret(res['overall'], role)}. The highest-rated indicator was {hi['item']} "
-                     f"(WM = {f2(hi['wm'])}, {interpret(hi['wm'], role)}), while the lowest was {lo['item']} "
+                     f"interpreted as {interpret(res['overall'], role)}. The highest-rated indicator was indicator {Q_NUM[hi['item']]} "
+                     f"(WM = {f2(hi['wm'])}, {interpret(hi['wm'], role)}), while the lowest was indicator {Q_NUM[lo['item']]} "
                      f"(WM = {f2(lo['wm'])}, {interpret(lo['wm'], role)}).")
-        audit_rows = [{"Item": it["item"], "f(5)": it["f"][5], "f(4)": it["f"][4], "f(3)": it["f"][3], "f(2)": it["f"][2],
+        audit_rows = [{"Item": Q_NUM[it["item"]], "f(5)": it["f"][5], "f(4)": it["f"][4], "f(3)": it["f"][3], "f(2)": it["f"][2],
                        "f(1)": it["f"][1], "N": it["n"], "Σfx": it["sfx"],
                        "WM = Σfx ÷ N": f"{it['sfx']} ÷ {it['n']} = {it['wm']:.4f}" if it["n"] else "—",
                        "Band": f"{BAND_RANGES[band_index(it['wm'])]}" if it["n"] else "—"} for it in res["items"]]
@@ -1014,7 +1016,7 @@ def build_import(raw: pd.DataFrame, start_no: int, existing: set[int], encoder: 
 # ---------------------------------------------------------------------------
 # 8. USER INTERFACE
 # ---------------------------------------------------------------------------
-st.set_page_config(page_title="Allied Health Survey — Chapter 4", page_icon=":material/bar_chart:", layout="centered",
+st.set_page_config(page_title="Group 3 EncodingWare", page_icon=":material/bar_chart:", layout="centered",
                    initial_sidebar_state="collapsed")
 
 st.markdown("""
@@ -1060,12 +1062,12 @@ table.apa tr.total td {border-top: 1px solid currentColor; font-weight: 600;}
 # Optional passcode (set `passcode = "..."` in .streamlit/secrets.toml)
 PASSCODE = _secret(["passcode"])
 if USE_SHEETS and not PASSCODE:  # an online app has a public link: never show responses without a passcode
-    st.title("Allied Health Survey")
+    st.title("Group 3 EncodingWare")
     st.error("This online app has no passcode yet, so it won't show any data. In Streamlit Cloud open the app's "
              "Settings → Secrets and add a line like:  passcode = \"your-group-passcode\"")
     st.stop()
 if PASSCODE and not st.session_state.get("unlocked"):
-    st.title("Allied Health Survey")
+    st.title("Group 3 EncodingWare")
     code = st.text_input("Group passcode", type="password")
     if st.button("Open", type="primary"):
         if code == str(PASSCODE):
@@ -1078,7 +1080,7 @@ if PASSCODE and not st.session_state.get("unlocked"):
 try:
     store = get_store()
 except Exception as e:
-    st.title("Allied Health Survey")
+    st.title("Group 3 EncodingWare")
     sa_email = _secret(["gsheets", "service_account", "client_email"], "the service account's email")
     st.error(f"Couldn't open the Google Sheet: {e}")
     st.markdown(f"Check that:\n1. the sheet is shared with **{sa_email}** as **Editor**,\n"
@@ -1091,8 +1093,8 @@ try:
 except Exception as e:  # keep the app usable and say what failed
     data, load_error = _empty_df(), str(e)
 
-st.title("Allied Health Survey")
-st.caption("Saint John School · Chapter 4 analysis")
+st.title("Group 3 EncodingWare")
+st.caption("Data analysis")
 if load_error:
     st.error(f"The saved responses couldn't be loaded: {load_error}")
 
@@ -1119,14 +1121,21 @@ def response_form(prefix: str, defaults: dict | None, submit_label: str):
                 idx = options.index(value)
             elif str(value).startswith(OTHERS):
                 idx, other = len(options), str(value).split(":", 1)[-1].strip()
-        return st.radio(label, options + [OTHERS], index=idx, horizontal=True, key=f"{prefix}_{key}"), other
+        choice = st.radio(label, options + [OTHERS], index=idx, horizontal=True, key=f"{prefix}_{key}")
+        if choice == OTHERS:  # outside the form, so the box appears the moment Others is picked
+            other = st.text_input(f"{label}: please specify", value=other, key=f"{prefix}_{key}_o", max_chars=80)
+        return choice, other
 
-    with st.form(prefix, border=True):
+    # Part I sits outside st.form: a form can't show a field only when "Others" is picked.
+    box = st.container(border=True)
+    with box:
         default_no = int(d.get("q_no") or 1)
         q_no = st.number_input("Questionnaire no.", min_value=1, step=1, value=default_no, key=f"{prefix}_qno",
                                help="Write this number on the paper questionnaire too, so each one is encoded once.")
         st.markdown('<div class="part-head">Part I. Profile</div>', unsafe_allow_html=True)
-        age, age_o = radio_with_others("Age", AGES, d.get("age"), "age")
+        age_digits = re.search(r"\d+", str(d.get("age") or ""))
+        age_txt = st.text_input("Age", value=age_digits.group() if age_digits else "", max_chars=2,
+                                placeholder="e.g. 17", key=f"{prefix}_age")
         gender, gender_o = radio_with_others("Gender", GENDERS, d.get("gender"), "gender")
         sec_val = d.get("grade_section")
         sec_idx = SECTIONS.index(sec_val) if sec_val in SECTIONS else None
@@ -1134,19 +1143,15 @@ def response_form(prefix: str, defaults: dict | None, submit_label: str):
                                key=f"{prefix}_sec")
         course_opts = list(COURSES.values())
         course, course_o = radio_with_others("Intended Allied Healthcare Course", course_opts, d.get("course"), "course")
-        # Forms can't show a field only when "Others" is picked, so the three rare write-ins share one fold.
-        with st.expander("Answer not in the list? Write it here", expanded=bool(age_o or gender_o or course_o)):
-            age_o = st.text_input("Age", value=age_o, key=f"{prefix}_age_o", max_chars=80)
-            gender_o = st.text_input("Gender", value=gender_o, key=f"{prefix}_gender_o", max_chars=80)
-            course_o = st.text_input("Intended course", value=course_o, key=f"{prefix}_course_o", max_chars=80)
 
+    with box, st.form(prefix, border=False):
         answers = {}
         for part in PARTS:
             st.markdown(f'<div class="part-head">Part {part["key"]}. {part["title"]}</div>', unsafe_allow_html=True)
             for q in part["items"]:
                 dv = d.get(q)
                 answers[q] = st.segmented_control(
-                    f"{q}. {ITEMS[q]}", options=[5, 4, 3, 2, 1], format_func=lambda v: LIKERT[v][0],
+                    f"{Q_NUM[q]}. {ITEMS[q]}", options=[5, 4, 3, 2, 1], format_func=lambda v: LIKERT[v][0],
                     default=int(dv) if dv is not None and not pd.isna(dv) else None, key=f"{prefix}_{q}")
         st.caption("SA = Strongly Agree (5) · A = Agree (4) · N = Neutral (3) · D = Disagree (2) · SD = Strongly Disagree (1)")
         submitted = st.form_submit_button(submit_label, type="primary", width="stretch")
@@ -1161,18 +1166,23 @@ def response_form(prefix: str, defaults: dict | None, submit_label: str):
             return None
         if choice == OTHERS:
             if not spec.strip():
-                errors.append(f"{label}: you chose Others, so write it under \"Answer not in the list?\".")
+                errors.append(f"{label}: you chose Others, so write it in the box under that question.")
                 return None
             return f"{OTHERS}: {spec.strip()}"
         return choice
 
-    rec = {"q_no": int(q_no), "age": pick(age, age_o, "Age"), "gender": pick(gender, gender_o, "Gender"),
+    age_txt = age_txt.strip()
+    age_ok = re.fullmatch(r"\d{2}", age_txt) is not None
+    if not age_ok:
+        errors.append("Age must be a 2-digit number, like 17.")
+    rec = {"q_no": int(q_no), "age": clean_age(age_txt) if age_ok else None, "gender": pick(gender, gender_o, "Gender"),
            "grade_section": section, "course": pick(course, course_o, "Intended course")}
     if section is None:
         errors.append("Grade and Section is not chosen.")
-    missing = [q for q, v in answers.items() if v is None]
-    if missing:
-        errors.append("Not answered yet: " + ", ".join(missing) + ".")
+    for part in PARTS:
+        missing = [Q_NUM[q] for q in part["items"] if answers[q] is None]
+        if missing:
+            errors.append(f"Part {part['key']} not answered yet: no. " + ", ".join(missing) + ".")
     rec.update(answers)
     return rec, errors
 
@@ -1193,10 +1203,12 @@ with tab_encode:
     if rec is not None:
         if rec["q_no"] in used_nos:
             errors.append(f"Questionnaire no. {rec['q_no']} is already encoded. Check the paper's number, or edit it in Responses.")
+        if not enc.strip():
+            errors.insert(0, "Select your name (encoder) at the top first.")
         if errors:
             st.error("Not saved yet:\n\n- " + "\n- ".join(errors))
         else:
-            rec.update(id=uuid.uuid4().hex, encoded_by=enc.strip() or "—", created_at=now_iso(), updated_at=now_iso())
+            rec.update(id=uuid.uuid4().hex, encoded_by=enc.strip(), created_at=now_iso(), updated_at=now_iso())
             try:
                 store.insert_many([rec])
                 st.session_state["form_v"] = fv + 1
@@ -1339,10 +1351,15 @@ with tab_data:
             row = data[data["q_no"] == pick_no].iloc[0].to_dict()
             rec, errors = response_form(f"edit{row['id']}", row, "Save changes")
             if rec is not None:
+                editor = row.get("encoded_by")
+                if editor in (None, "", "—") or pd.isna(editor):
+                    editor = st.session_state.get("encoder")
+                if not editor:
+                    errors.insert(0, "Select your name (encoder) in the Encode tab first.")
                 if errors:
                     st.error("Not saved yet:\n\n- " + "\n- ".join(errors))
                 else:
-                    rec.update(encoded_by=row.get("encoded_by") or st.session_state.get("encoder") or "—",
+                    rec.update(encoded_by=editor,
                                updated_at=now_iso())
                     try:
                         store.update(row["id"], rec)
@@ -1385,7 +1402,9 @@ with tab_data:
                 st.warning(f"Skipped {len(skipped)} rows whose questionnaire no. is already saved: {skipped[:15]}")
             if problems:
                 st.warning(f"{problems} Likert answers weren't 1–5 or a scale word, so they were left blank.")
-            if recs and st.button(f"Import {len(recs)} responses", type="primary", width="stretch"):
+            if recs and not st.session_state.get("encoder"):
+                st.warning("Select your name (encoder) in the Encode tab before importing.")
+            elif recs and st.button(f"Import {len(recs)} responses", type="primary", width="stretch"):
                 try:
                     store.insert_many(recs)
                     st.session_state["flash"] = f"Imported {len(recs)} responses."
@@ -1400,6 +1419,10 @@ with tab_data:
                                   "grade_section": "Grade and Section", "course": "Intended Course"})
     st.download_button("Download all responses (.csv, opens in Excel)", export.to_csv(index=False).encode("utf-8-sig"),
                        f"responses_{dt.date.today()}.csv", "text/csv", on_click="ignore", width="stretch")
+    xlsx = io.BytesIO()
+    export.to_excel(xlsx, index=False, sheet_name="Responses")
+    st.download_button("Download all responses (Excel .xlsx)", xlsx.getvalue(), f"responses_{dt.date.today()}.xlsx",
+                       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", on_click="ignore", width="stretch")
     if isinstance(store, SQLiteStore):
         st.download_button("Download database file (research.db)", store.db_bytes, f"research_{dt.date.today()}.db",
                            "application/octet-stream", on_click="ignore", width="stretch")
@@ -1424,8 +1447,8 @@ with tab_help:
 | SOP | Data | Statistical tool |
 |---|---|---|
 | 1. Profile (1.1 Age, 1.2 Gender, 1.3 Grade & Section, 1.4 Intended Course) | Part I | Frequency and percentage |
-| 2. Factors (2.1 Financial, 2.2 Career) | Parts II (Q1–Q5), III (Q6–Q10) | Weighted mean, IV scale |
-| 3. Influence on the decision | Parts IV (Q11–Q15), V (Q16–Q20) | Weighted mean, DV scale |
+| 2. Factors (2.1 Financial, 2.2 Career) | Parts II (1–5), III (1–5) | Weighted mean, IV scale |
+| 3. Influence on the decision | Parts IV (1–5), V (1–5) | Weighted mean, DV scale |
 | 4. Significant relationship | Part II × IV, Part III × V | Pearson r, two-tailed, α = .05 |
 
 **Hₐ:** {H_A}
